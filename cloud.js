@@ -1,11 +1,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from './supabase-config.js';
 import { loadProgress, saveProgress } from './skins-data.js';
 
-const LOCAL_ACCOUNTS_KEY = 'kobildzhon_local_accounts_v1';
-const LOCAL_SESSION_KEY = 'kobildzhon_local_session_v1';
-
-let sbClient = null;
-let currentUser = null;
+const SB_SESSION_KEY = 'kobildzhon_sb_session_v1';
 let syncTimer = null;
 
 export const PROMO_CODES = {
@@ -15,46 +11,59 @@ export const PROMO_CODES = {
   GITHUB:     { gold: 3000, xp: 350, label: '+3 000 G и +350 XP' },
 };
 
-function getLocalAccounts() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}'); } catch { return {}; }
+// ============================================================================
+// DIRECT NATIVE FETCH SUPABASE CLIENT (ZERO CDN DEPENDENCIES!)
+// ============================================================================
+function readSession() {
+  try { return JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null'); } catch { return null; }
 }
-function saveLocalAccounts(accs) {
-  try { localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accs)); } catch { /* ignore */ }
-}
-function getLocalSession() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY) || 'null'); } catch { return null; }
-}
-function setLocalSession(sess) {
+function writeSession(sess) {
   try {
-    if (sess) localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(sess));
-    else localStorage.removeItem(LOCAL_SESSION_KEY);
+    if (sess) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sess));
+    else localStorage.removeItem(SB_SESSION_KEY);
   } catch { /* ignore */ }
 }
 
-export async function getSupabase() {
-  if (!isSupabaseConfigured()) return null;
-  if (sbClient) return sbClient;
-  try {
-    const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-    sbClient = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const { data } = await sbClient.auth.getUser();
-    currentUser = data?.user || null;
-    return sbClient;
-  } catch (err) {
-    console.warn('Supabase init failed, using local mode:', err);
-    return null;
+function sbHeaders(token = null, extra = {}) {
+  return {
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+    ...extra,
+  };
+}
+
+async function ensureValidSession() {
+  const sess = readSession();
+  if (!sess || !sess.access_token || !sess.user) return null;
+  // Refresh token if within 90s of expiry
+  if (sess.expires_at && Date.now() / 1000 > sess.expires_at - 90 && sess.refresh_token) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify({ refresh_token: sess.refresh_token }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const updated = {
+          access_token: d.access_token,
+          refresh_token: d.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+          user: d.user || sess.user,
+        };
+        writeSession(updated);
+        return updated;
+      }
+    } catch { /* keep existing */ }
   }
+  return sess;
 }
 
 export async function getAuthUser() {
-  const sb = await getSupabase();
-  if (sb) {
-    const { data } = await sb.auth.getUser();
-    currentUser = data?.user || null;
-    return currentUser;
-  }
-  const sess = getLocalSession();
-  return sess ? { id: sess.email, email: sess.email, nickname: sess.nickname, local: true } : null;
+  if (!isSupabaseConfigured()) return null;
+  const sess = await ensureValidSession();
+  return sess ? sess.user : null;
 }
 
 export async function signUpAccount(email, password, nickname) {
@@ -63,99 +72,110 @@ export async function signUpAccount(email, password, nickname) {
   if (!cleanEmail || !cleanEmail.includes('@')) return { error: 'Введи корректный Email!' };
   if (!password || password.length < 6) return { error: 'Пароль должен быть не короче 6 символов!' };
   if (!cleanNick || cleanNick.length < 2) return { error: 'Придумай игровой ник (от 2 символов)!' };
+  if (!isSupabaseConfigured()) return { error: 'Ключи Supabase не прописаны в supabase-config.js' };
 
-  const sb = await getSupabase();
-  if (sb) {
-    const { data, error } = await sb.auth.signUp({ email: cleanEmail, password });
-    if (error) return { error: error.message };
-    if (!data.session) {
-      return { error: 'В Supabase включено подтверждение почты! Выключи "Confirm email" в Authentication → Providers → Email (или подтверди письмо на почте) и войди снова.' };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ email: cleanEmail, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { error: data.msg || data.error_description || data.message || `Ошибка регистрации (${res.status})` };
     }
-    currentUser = data.user;
-    if (currentUser) {
-      const prog = loadProgress();
-      prog.nickname = cleanNick;
-      saveProgress(prog);
-      const pushRes = await pushProgressToCloud(prog);
-      if (pushRes?.error) return { error: `Аккаунт создан, но ошибка записи в таблицу profiles: ${pushRes.error}` };
+    if (!data.access_token) {
+      return { error: 'В Supabase включён Confirm email! Выключи его в Authentication → Providers → Email (или подтверди письмо) и войди.' };
     }
-    return { user: currentUser };
+    const sess = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+      user: data.user,
+    };
+    writeSession(sess);
+
+    const prog = loadProgress();
+    prog.nickname = cleanNick;
+    saveProgress(prog);
+    const pushRes = await pushProgressToCloud(prog);
+    if (!pushRes.ok) return { error: `Аккаунт создан, но ошибка записи профиля: ${pushRes.error}` };
+    return { user: sess.user };
+  } catch (e) {
+    return { error: `Ошибка сети при регистрации: ${e.message}` };
   }
-
-  // Local account registration fallback (until Supabase keys are added)
-  const accs = getLocalAccounts();
-  if (accs[cleanEmail]) return { error: 'Аккаунт с таким Email уже зарегистрирован! Нажми «Войти».' };
-  accs[cleanEmail] = { email: cleanEmail, password, nickname: cleanNick };
-  saveLocalAccounts(accs);
-  setLocalSession({ email: cleanEmail, nickname: cleanNick });
-  const prog = loadProgress();
-  prog.nickname = cleanNick;
-  saveProgress(prog);
-  return { user: { id: cleanEmail, email: cleanEmail, nickname: cleanNick, local: true } };
 }
 
 export async function signInAccount(email, password) {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail || !password) return { error: 'Введи Email и пароль!' };
+  if (!isSupabaseConfigured()) return { error: 'Ключи Supabase не прописаны в supabase-config.js' };
 
-  const sb = await getSupabase();
-  if (sb) {
-    const { data, error } = await sb.auth.signInWithPassword({ email: cleanEmail, password });
-    if (error) return { error: error.message };
-    currentUser = data.user;
-    if (currentUser) await pullProgressFromCloud();
-    return { user: currentUser };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ email: cleanEmail, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { error: data.error_description || data.msg || 'Неверный Email или пароль!' };
+    }
+    const sess = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+      user: data.user,
+    };
+    writeSession(sess);
+    await pullProgressFromCloud();
+    return { user: sess.user };
+  } catch (e) {
+    return { error: `Ошибка сети при входе: ${e.message}` };
   }
-
-  // Local account login fallback
-  const accs = getLocalAccounts();
-  const rec = accs[cleanEmail];
-  if (!rec || rec.password !== password) return { error: 'Неверный Email или пароль!' };
-  setLocalSession({ email: rec.email, nickname: rec.nickname });
-  const prog = loadProgress();
-  prog.nickname = rec.nickname;
-  saveProgress(prog);
-  return { user: { id: rec.email, email: rec.email, nickname: rec.nickname, local: true } };
 }
 
 export async function signOutAccount() {
-  const sb = await getSupabase();
-  if (sb) {
-    await sb.auth.signOut();
-    currentUser = null;
+  const sess = readSession();
+  if (sess?.access_token && isSupabaseConfigured()) {
+    fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: sbHeaders(sess.access_token),
+    }).catch(() => {});
   }
-  setLocalSession(null);
+  writeSession(null);
 }
 
 export async function pushProgressToCloud(prog) {
-  const sb = await getSupabase();
-  if (!sb) return { ok: false, error: 'Supabase не настроен' };
-  const { data: sessData } = await sb.auth.getSession();
-  const user = sessData?.session?.user || currentUser;
-  if (!user) return { ok: false, error: 'Нет активной сессии — войди в аккаунт!' };
-  currentUser = user;
+  if (!isSupabaseConfigured()) return { ok: false, error: 'Supabase не настроен' };
+  const sess = await ensureValidSession();
+  if (!sess) return { ok: false, error: 'Нет активной сессии — войди в аккаунт!' };
+
   try {
-    const { error } = await sb.from('profiles').upsert({
-      id: user.id,
-      nickname: prog.nickname || 'ИГРОК',
-      balance: Math.floor(prog.balance || 0),
-      total_earned: Math.floor(prog.totalEarned || 0),
-      prestige: prog.prestige || 0,
-      boss_cleared_count: (prog.bossCleared || []).length,
-      equipped_skin: prog.equippedSkin || 'classic',
-      owned_skins_count: (prog.ownedSkins || []).length,
-      clicks: prog.clicks || 0,
-      save_json: prog,
-      updated_at: new Date().toISOString(),
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?on_conflict=id`, {
+      method: 'POST',
+      headers: sbHeaders(sess.access_token, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({
+        id: sess.user.id,
+        nickname: prog.nickname || 'ИГРОК',
+        balance: Math.floor(prog.balance || 0),
+        total_earned: Math.floor(prog.totalEarned || 0),
+        prestige: prog.prestige || 0,
+        boss_cleared_count: (prog.bossCleared || []).length,
+        equipped_skin: prog.equippedSkin || 'classic',
+        owned_skins_count: (prog.ownedSkins || []).length,
+        clicks: prog.clicks || 0,
+        save_json: prog,
+        updated_at: new Date().toISOString(),
+      }),
     });
-    if (error) {
-      console.warn('Cloud push error:', error);
-      return { ok: false, error: error.message };
+    if (!res.ok) {
+      const txt = await res.text();
+      return { ok: false, error: `HTTP ${res.status}: ${txt}` };
     }
     return { ok: true };
   } catch (e) {
-    console.warn('Cloud push exception:', e);
-    return { ok: false, error: String(e) };
+    return { ok: false, error: e.message };
   }
 }
 
@@ -175,47 +195,41 @@ if (typeof window !== 'undefined') {
 }
 
 export async function pullProgressFromCloud() {
-  const sb = await getSupabase();
-  if (!sb || !currentUser) return null;
-  const { data, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
-  if (error || !data || !data.save_json) return null;
-  const merged = { ...loadProgress(), ...data.save_json, nickname: data.nickname || data.save_json.nickname };
-  saveProgress(merged);
-  return merged;
+  if (!isSupabaseConfigured()) return null;
+  const sess = await ensureValidSession();
+  if (!sess) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${sess.user.id}&select=*`, {
+      headers: sbHeaders(sess.access_token),
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.save_json) return null;
+    const merged = { ...loadProgress(), ...row.save_json, nickname: row.nickname || row.save_json.nickname };
+    saveProgress(merged);
+    return merged;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchLeaderboard(sortBy = 'total_earned') {
-  const sb = await getSupabase();
-  if (sb) {
-    const col = ['total_earned', 'prestige', 'boss_cleared_count'].includes(sortBy) ? sortBy : 'total_earned';
-    const { data, error } = await sb
-      .from('profiles')
-      .select('id, nickname, balance, total_earned, prestige, boss_cleared_count, equipped_skin, owned_skins_count, clicks, save_json')
-      .order(col, { ascending: false })
-      .limit(50);
-    if (!error && Array.isArray(data)) {
-      return { online: true, rows: data };
+  if (!isSupabaseConfigured()) return { online: false, rows: [], error: 'Supabase не настроен' };
+  const col = ['total_earned', 'prestige', 'boss_cleared_count'].includes(sortBy) ? sortBy : 'total_earned';
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/profiles?select=id,nickname,balance,total_earned,prestige,boss_cleared_count,equipped_skin,owned_skins_count,clicks,save_json&order=${col}.desc&limit=50`,
+      { headers: sbHeaders() }
+    );
+    if (!res.ok) {
+      return { online: true, rows: [], error: `HTTP ${res.status}` };
     }
-    return { online: true, rows: [], error: error?.message };
+    const data = await res.json();
+    return { online: true, rows: Array.isArray(data) ? data : [] };
+  } catch (e) {
+    return { online: true, rows: [], error: e.message };
   }
-
-  // Local mode (only real local player, NO bots)
-  const localProg = loadProgress();
-  return {
-    online: false,
-    rows: [{
-      id: 'local_self',
-      nickname: `${localProg.nickname} (ТЫ)`,
-      balance: localProg.balance,
-      total_earned: localProg.totalEarned,
-      prestige: localProg.prestige || 0,
-      boss_cleared_count: (localProg.bossCleared || []).length,
-      equipped_skin: localProg.equippedSkin,
-      owned_skins_count: (localProg.ownedSkins || []).length,
-      clicks: localProg.clicks || 0,
-      save_json: localProg,
-    }],
-  };
 }
 
 // Secret Promo Codes — NO hints revealed on error!
@@ -236,34 +250,49 @@ export function redeemPromoCode(codeRaw, prog) {
   return { ok: true, msg: `✅ Промокод активирован! Начислено ${entry.label}` };
 }
 
-// Live Crash Bets DB Helpers
+// Live Crash Bets DB Helpers (Direct REST)
 export async function postCrashBet(roundId, nickname, bet) {
-  const sb = await getSupabase();
-  if (!sb || !currentUser) return null;
-  const { data } = await sb
-    .from('crash_bets')
-    .insert({ round_id: roundId, user_id: currentUser.id, nickname, bet, status: 'playing' })
-    .select('id')
-    .single();
-  return data?.id || null;
+  if (!isSupabaseConfigured()) return null;
+  const sess = await ensureValidSession();
+  if (!sess) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/crash_bets`, {
+      method: 'POST',
+      headers: sbHeaders(sess.access_token, { Prefer: 'return=representation' }),
+      body: JSON.stringify({ round_id: roundId, user_id: sess.user.id, nickname, bet, status: 'playing' }),
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return rows?.[0]?.id || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function updateCrashBet(betId, status, cashoutMult = null, payout = 0) {
-  const sb = await getSupabase();
-  if (!sb || !betId) return;
-  await sb.from('crash_bets').update({ status, cashout_mult: cashoutMult, payout }).eq('id', betId);
+  if (!isSupabaseConfigured() || !betId) return;
+  const sess = await ensureValidSession();
+  if (!sess) return;
+  fetch(`${SUPABASE_URL}/rest/v1/crash_bets?id=eq.${betId}`, {
+    method: 'PATCH',
+    headers: sbHeaders(sess.access_token),
+    body: JSON.stringify({ status, cashout_mult: cashoutMult, payout }),
+  }).catch(() => {});
 }
 
 export async function fetchCrashBets(roundId) {
-  const sb = await getSupabase();
-  if (!sb) return [];
-  const { data } = await sb
-    .from('crash_bets')
-    .select('id, nickname, bet, status, cashout_mult, payout')
-    .eq('round_id', roundId)
-    .order('bet', { ascending: false })
-    .limit(25);
-  return data || [];
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/crash_bets?round_id=eq.${roundId}&select=id,nickname,bet,status,cashout_mult,payout&order=bet.desc&limit=25`,
+      { headers: sbHeaders() }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
 }
 
 // ============================================================================
@@ -273,7 +302,6 @@ export async function initAuthGate(onAuthSuccess) {
   const user = await getAuthUser();
   if (user) return user;
 
-  // Prevent duplicate overlay
   if (document.getElementById('mandatory-auth-gate')) return null;
 
   const gate = document.createElement('div');
