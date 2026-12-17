@@ -68,12 +68,16 @@ export async function signUpAccount(email, password, nickname) {
   if (sb) {
     const { data, error } = await sb.auth.signUp({ email: cleanEmail, password });
     if (error) return { error: error.message };
+    if (!data.session) {
+      return { error: 'В Supabase включено подтверждение почты! Выключи "Confirm email" в Authentication → Providers → Email (или подтверди письмо на почте) и войди снова.' };
+    }
     currentUser = data.user;
     if (currentUser) {
       const prog = loadProgress();
       prog.nickname = cleanNick;
       saveProgress(prog);
-      await pushProgressToCloud(prog);
+      const pushRes = await pushProgressToCloud(prog);
+      if (pushRes?.error) return { error: `Аккаунт создан, но ошибка записи в таблицу profiles: ${pushRes.error}` };
     }
     return { user: currentUser };
   }
@@ -125,10 +129,14 @@ export async function signOutAccount() {
 
 export async function pushProgressToCloud(prog) {
   const sb = await getSupabase();
-  if (!sb || !currentUser) return;
+  if (!sb) return { ok: false, error: 'Supabase не настроен' };
+  const { data: sessData } = await sb.auth.getSession();
+  const user = sessData?.session?.user || currentUser;
+  if (!user) return { ok: false, error: 'Нет активной сессии — войди в аккаунт!' };
+  currentUser = user;
   try {
-    await sb.from('profiles').upsert({
-      id: currentUser.id,
+    const { error } = await sb.from('profiles').upsert({
+      id: user.id,
       nickname: prog.nickname || 'ИГРОК',
       balance: Math.floor(prog.balance || 0),
       total_earned: Math.floor(prog.totalEarned || 0),
@@ -140,8 +148,14 @@ export async function pushProgressToCloud(prog) {
       save_json: prog,
       updated_at: new Date().toISOString(),
     });
+    if (error) {
+      console.warn('Cloud push error:', error);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   } catch (e) {
-    console.warn('Cloud push error:', e);
+    console.warn('Cloud push exception:', e);
+    return { ok: false, error: String(e) };
   }
 }
 
@@ -150,7 +164,14 @@ export function scheduleCloudSync(prog) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     pushProgressToCloud(prog);
-  }, 1200);
+  }, 1500);
+}
+
+// Auto-sync to Supabase whenever ANY page calls saveProgress()
+if (typeof window !== 'undefined') {
+  window.addEventListener('kobildzhon-save', (e) => {
+    if (e.detail) scheduleCloudSync(e.detail);
+  });
 }
 
 export async function pullProgressFromCloud() {
@@ -165,22 +186,24 @@ export async function pullProgressFromCloud() {
 
 export async function fetchLeaderboard(sortBy = 'total_earned') {
   const sb = await getSupabase();
-  const localProg = loadProgress();
-
   if (sb) {
     const col = ['total_earned', 'prestige', 'boss_cleared_count'].includes(sortBy) ? sortBy : 'total_earned';
     const { data, error } = await sb
       .from('profiles')
       .select('id, nickname, balance, total_earned, prestige, boss_cleared_count, equipped_skin, owned_skins_count, clicks, save_json')
       .order(col, { ascending: false })
-      .limit(30);
-    if (!error && Array.isArray(data) && data.length > 0) {
+      .limit(50);
+    if (!error && Array.isArray(data)) {
       return { online: true, rows: data };
     }
+    return { online: true, rows: [], error: error?.message };
   }
 
-  const demo = [
-    {
+  // Local mode (only real local player, NO bots)
+  const localProg = loadProgress();
+  return {
+    online: false,
+    rows: [{
       id: 'local_self',
       nickname: `${localProg.nickname} (ТЫ)`,
       balance: localProg.balance,
@@ -191,14 +214,8 @@ export async function fetchLeaderboard(sortBy = 'total_earned') {
       owned_skins_count: (localProg.ownedSkins || []).length,
       clicks: localProg.clicks || 0,
       save_json: localProg,
-    },
-    { id: 'bot_1', nickname: 'KOBILDZHON_PRO', balance: 420000, total_earned: 1850000, prestige: 3, boss_cleared_count: 3, equipped_skin: 'hell_rainbow', owned_skins_count: 15, clicks: 18420 },
-    { id: 'bot_2', nickname: 'DRAGON_SO2', balance: 155000, total_earned: 720000, prestige: 2, boss_cleared_count: 2, equipped_skin: 'nameless_kobildzhon', owned_skins_count: 11, clicks: 9300 },
-    { id: 'bot_3', nickname: 'UMKA_HUNTER', balance: 68000, total_earned: 290000, prestige: 1, boss_cleared_count: 2, equipped_skin: 'boss_cyber_omega', owned_skins_count: 8, clicks: 5120 },
-    { id: 'bot_4', nickname: 'GOLD_SNIPER', balance: 19500, total_earned: 84000, prestige: 0, boss_cleared_count: 1, equipped_skin: 'dragon_glass', owned_skins_count: 6, clicks: 2450 },
-  ];
-  demo.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
-  return { online: false, rows: demo };
+    }],
+  };
 }
 
 // Secret Promo Codes — NO hints revealed on error!

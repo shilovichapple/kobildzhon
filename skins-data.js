@@ -502,7 +502,7 @@ export function loadProgress() {
 
 export function saveProgress(prog) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    const payload = {
       nickname: prog.nickname || 'КОБИЛДЖОН',
       balance: Math.floor(prog.balance),
       totalEarned: Math.floor(prog.totalEarned || 0),
@@ -523,7 +523,11 @@ export function saveProgress(prog) {
       contractsDone: prog.contractsDone || 0,
       maxCrashWin: prog.maxCrashWin || 0,
       usedPromos: prog.usedPromos || [],
-    }));
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kobildzhon-save', { detail: payload }));
+    }
   } catch {
     // ignore
   }

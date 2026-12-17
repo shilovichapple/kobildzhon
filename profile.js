@@ -213,8 +213,8 @@ document.getElementById('btn-auth-login').addEventListener('click', async () => 
 });
 
 document.getElementById('btn-cloud-sync').addEventListener('click', async () => {
-  await pushProgressToCloud(progress);
-  elAuthMsg.textContent = '☁ Прогресс синхронизирован с Supabase!';
+  const res = await pushProgressToCloud(progress);
+  elAuthMsg.textContent = res.ok ? '☁ Прогресс синхронизирован с Supabase!' : `Ошибка синхронизации: ${res.error}`;
   await renderLeaderboard();
 });
 
@@ -264,8 +264,16 @@ document.getElementById('pub-modal-close').addEventListener('click', () => elPub
 elPubModal.addEventListener('click', (e) => { if (e.target === elPubModal) elPubModal.classList.add('hidden'); });
 
 async function renderLeaderboard() {
-  const { rows } = await fetchLeaderboard(lbSort);
+  const { rows, error } = await fetchLeaderboard(lbSort);
   elLbList.innerHTML = '';
+  if (error) {
+    elLbList.innerHTML = `<div class="ctrl-hint" style="color:#ff8fa0;">Ошибка загрузки топа: ${error}</div>`;
+    return;
+  }
+  if (!rows.length) {
+    elLbList.innerHTML = `<div class="ctrl-hint">В базе пока нет игроков. Нажми «☁ Синхронизировать», чтобы появиться в топе!</div>`;
+    return;
+  }
   rows.forEach((row, idx) => {
     const sk = SKINS[row.equipped_skin] || SKINS.classic;
     const item = document.createElement('button');
@@ -323,6 +331,9 @@ document.getElementById('btn-reset-progress').addEventListener('click', () => {
 
 renderProfile();
 renderInventory();
-refreshAuthUI();
-renderLeaderboard();
-initAuthGate(() => location.reload());
+(async () => {
+  await refreshAuthUI();
+  await pushProgressToCloud(progress);
+  await renderLeaderboard();
+  initAuthGate(() => location.reload());
+})();
