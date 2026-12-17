@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>БОССФАЙТ: УМКА — КОБИЛДЖОН 3D Голда</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="boss-page">
+  <div class="bg-portrait" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/kobildzhon.jpg" alt="Кобилджон" class="brand-avatar" />
+        <span class="brand-name">КОБИЛДЖОН</span>
+        <span class="brand-tag">БОССФАЙТ // УМКА</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="./index.html">3D Голда</a>
+        <a href="./cases.html" class="nav-cases-pill">Кейсы</a>
+        <a href="./upgrader.html" class="nav-upg-pill">Апгрейдер</a>
+        <a href="./games.html" class="nav-games-pill">Игры</a>
+        <a href="./pass.html" class="nav-pass-pill">Пасс</a>
+        <a href="./boss.html" class="nav-boss-pill nav-active">Боссфайт</a>
+        <a href="./profile.html">Профиль</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="gold-pill" id="balance-pill">
+          <span class="gold-pill-icon">G</span>
+          <span class="gold-pill-value" id="gold-balance">250</span>
+          <span class="gold-pill-unit">G</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cases-main">
+    <section class="section" style="padding-top: 28px;">
+      <div class="container">
+        <div class="boss-header-row">
+          <div>
+            <p class="eyebrow" style="color:#ff4d5e;">3 УРОВНЯ СЛОЖНОСТИ • УНИКАЛЬНЫЙ СКИН ЗА КАЖДЫЙ</p>
+            <h1 class="section-title">БОССФАЙТ: МЕГА-ШПИЦ УМКА</h1>
+          </div>
+          <a href="./profile.html" class="btn-ghost">Профиль и Инвентарь &rarr;</a>
+        </div>
+
+        <!-- 3 DIFFICULTY TIER SELECTOR -->
+        <div class="boss-tiers-grid" id="boss-tiers-grid"></div>
+
+        <!-- Boss HP Bar -->
+        <div class="boss-hud-panel">
+          <div class="boss-hp-top">
+            <div class="boss-name-row">
+              <img src="./assets/umka.jpg" alt="Босс Умка" class="boss-mini-avatar" />
+              <div>
+                <strong id="boss-phase-title">Уровень 1: Умка Страж</strong>
+                <span class="boss-sub-hint">Кликай по Умке (или SPACE без зажима) • Уклоняйся мышкой от сфер и лазеров</span>
+              </div>
+            </div>
+            <span class="boss-hp-num" id="boss-hp-text">18 000 / 18 000 HP</span>
+          </div>
+          <div class="hp-track"><div class="hp-fill" id="boss-hp-bar" style="width:100%"></div></div>
+
+          <div class="player-hud-row">
+            <div class="player-stat">
+              <span>ТВОЁ HP</span>
+              <div class="mini-track"><div class="mini-fill mini-hp" id="player-hp-bar" style="width:100%"></div></div>
+              <strong id="player-hp-text">100</strong>
+            </div>
+            <div class="player-stat">
+              <span>УЛЬТА (E)</span>
+              <div class="mini-track"><div class="mini-fill mini-ult" id="ult-bar" style="width:0%"></div></div>
+              <strong id="ult-text">0%</strong>
+            </div>
+            <button type="button" id="btn-ult" class="btn-primary" disabled>
+              УЛЬТА: ЗОЛОТОЙ МЕТЕОР [E]
+            </button>
+          </div>
+        </div>
+
+        <!-- 2D Interactive Boss Arena -->
+        <div class="boss-arena-wrap">
+          <canvas id="boss-canvas" width="960" height="520"></canvas>
+
+          <div class="boss-overlay" id="boss-overlay">
+            <div class="boss-overlay-card">
+              <img src="./assets/umka.jpg" alt="Босс Умка" class="boss-overlay-img" />
+              <h2 id="overlay-title">УРОВЕНЬ 1: УМКА СТРАЖ</h2>
+              <p id="overlay-desc"></p>
+              <div class="boss-req-box" id="overlay-req"></div>
+              <div class="boss-overlay-actions">
+                <button type="button" id="btn-start-boss" class="btn-primary btn-lg">НАЧАТЬ БОССФАЙТ</button>
+                <a href="./index.html" id="btn-go-reward" class="btn-primary btn-lg hidden">СМОТРЕТЬ СКИН В 3D &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./boss.js"></script>
+</body>
+</html>

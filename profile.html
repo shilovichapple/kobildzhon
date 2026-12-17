@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Профиль и Инвентарь — КОБИЛДЖОН 3D Голда</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="profile-page">
+  <div class="bg-portrait" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/kobildzhon.jpg" alt="Кобилджон" class="brand-avatar" />
+        <span class="brand-name">КОБИЛДЖОН</span>
+        <span class="brand-tag">ПРОФИЛЬ // SO2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="./index.html">3D Голда</a>
+        <a href="./cases.html" class="nav-cases-pill">Кейсы</a>
+        <a href="./upgrader.html" class="nav-upg-pill">Апгрейдер</a>
+        <a href="./games.html" class="nav-games-pill">Игры</a>
+        <a href="./pass.html" class="nav-pass-pill">Пасс</a>
+        <a href="./boss.html" class="nav-boss-pill">Боссфайт</a>
+        <a href="./profile.html" class="nav-active">Профиль</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="gold-pill" id="balance-pill">
+          <span class="gold-pill-icon">G</span>
+          <span class="gold-pill-value" id="gold-balance">500</span>
+          <span class="gold-pill-unit">G</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cases-main">
+    <!-- PROFILE HEADER CARD -->
+    <section class="section" style="padding-top:32px; padding-bottom:24px;">
+      <div class="container">
+        <div class="profile-hero-card">
+          <div class="profile-id-block">
+            <img src="./assets/kobildzhon.jpg" alt="Аватар" class="profile-big-avatar" />
+            <div>
+              <span class="profile-rank-badge" id="prof-rank">Bronze I</span>
+              <div class="profile-nick-row">
+                <input type="text" id="prof-nick-input" class="profile-nick-input" maxlength="20" value="КОБИЛДЖОН" aria-label="Никнейм" />
+                <button type="button" id="btn-save-nick" class="btn-ghost" style="padding:8px 12px;font-size:12px;">Сохранить ник</button>
+              </div>
+              <p class="profile-sub" id="prof-equipped-line">Надет скин: Классик 24K • +10 G/клик</p>
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <a href="./index.html" class="btn-primary">К 3D Голде &rarr;</a>
+            <button type="button" id="btn-reset-progress" class="btn-ghost" style="border-color:rgba(255,59,92,0.45);color:#ff8fa0;">
+              Сбросить прогресс
+            </button>
+          </div>
+        </div>
+
+        <!-- PROFILE TELEMETRY STATS -->
+        <div class="profile-stats-grid">
+          <div class="stat-card stat-card-accent">
+            <span class="stat-label">ТЕКУЩИЙ БАЛАНС</span>
+            <div class="stat-value" id="p-balance">500 G</div>
+            <span class="stat-foot">Всего заработано: <span id="p-earned">500 G</span></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">МОЩЬ ФАРМА</span>
+            <div class="stat-value" id="p-click">+10 G/клик</div>
+            <span class="stat-foot">Авто: <span id="p-passive">0 G/сек</span> • Крит <span id="p-crit">5%</span></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">АКТИВНОСТЬ</span>
+            <div class="stat-value" id="p-clicks">0 кликов</div>
+            <span class="stat-foot">Кейсов: <span id="p-cases">0</span> • Апгрейдов: <span id="p-upg">0</span></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">БОСС УМКА</span>
+            <div class="stat-value" id="p-boss">0 / 3</div>
+            <span class="stat-foot">Пройдено уровней сложности</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE ACCOUNT (SUPABASE), PROMO CODES & LEADERBOARD -->
+    <section class="section" style="padding-top:6px; padding-bottom:24px;">
+      <div class="container">
+        <div class="online-hub-grid">
+          <!-- Auth & Cloud Save Card -->
+          <div class="online-card">
+            <div class="online-card-head">
+              <div>
+                <span class="eyebrow">ОБЛАЧНЫЙ АККАУНТ // SUPABASE</span>
+                <h3>Аккаунт и Облако</h3>
+              </div>
+              <span class="cloud-pill" id="cloud-status-pill">Локальный режим</span>
+            </div>
+
+            <div id="auth-logged-out">
+              <div class="auth-form-grid">
+                <input type="email" id="auth-email" class="ctrl-input" placeholder="Email (например player@mail.ru)" />
+                <input type="password" id="auth-pass" class="ctrl-input" placeholder="Пароль (от 6 символов)" />
+                <input type="text" id="auth-nick" class="ctrl-input" placeholder="Игровой ник (при регистрации)" maxlength="20" />
+              </div>
+              <div class="auth-btn-row">
+                <button type="button" id="btn-auth-login" class="btn-primary">Войти</button>
+                <button type="button" id="btn-auth-signup" class="btn-ghost">Регистрация</button>
+              </div>
+            </div>
+
+            <div id="auth-logged-in" class="hidden">
+              <p class="ctrl-hint" style="margin-top:0;">Вход выполнен: <strong id="auth-user-email" style="color:var(--gold-bright);"></strong></p>
+              <div class="auth-btn-row" style="margin-top:12px;">
+                <button type="button" id="btn-cloud-sync" class="btn-primary">☁ Синхронизировать</button>
+                <button type="button" id="btn-auth-logout" class="btn-ghost" style="border-color:rgba(255,59,92,0.45);color:#ff8fa0;">Выйти</button>
+              </div>
+            </div>
+            <p class="ctrl-hint" id="auth-msg"></p>
+
+            <!-- Promo Codes (no gold transfer) -->
+            <div class="promo-box">
+              <label class="ctrl-label">🎁 Промокод на Голду и XP</label>
+              <div class="promo-row">
+                <input type="text" id="promo-input" class="ctrl-input" placeholder="Введи промокод" maxlength="24" />
+                <button type="button" id="btn-promo-redeem" class="btn-primary">Активировать</button>
+              </div>
+              <p class="ctrl-hint" id="promo-msg"></p>
+            </div>
+          </div>
+
+          <!-- Global Leaderboard Card -->
+          <div class="online-card">
+            <div class="online-card-head">
+              <div>
+                <span class="eyebrow">ТОП ИГРОКОВ</span>
+                <h3>Таблица лидеров</h3>
+              </div>
+              <div class="lb-sort-row">
+                <button type="button" class="lb-sort-btn active" data-sort="total_earned">Голда</button>
+                <button type="button" class="lb-sort-btn" data-sort="prestige">Престиж</button>
+                <button type="button" class="lb-sort-btn" data-sort="boss_cleared_count">Умка</button>
+              </div>
+            </div>
+            <p class="ctrl-hint" style="margin:0 0 10px;">Нажми на любого игрока, чтобы открыть его публичный профиль и скин.</p>
+            <div class="lb-list" id="lb-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUBLIC PROFILE MODAL -->
+    <div class="pub-modal hidden" id="pub-modal" role="dialog" aria-modal="true">
+      <div class="pub-modal-card">
+        <button type="button" class="pub-modal-close" id="pub-modal-close" aria-label="Закрыть">×</button>
+        <div class="pub-modal-head">
+          <div class="pub-skin-orb" id="pub-skin-orb">G</div>
+          <div>
+            <span class="profile-rank-badge" id="pub-rank">Rank</span>
+            <h3 id="pub-nick" style="margin:6px 0 2px;font-family:var(--font-display);">ИГРОК</h3>
+            <p class="ctrl-hint" id="pub-skin-name" style="margin:0;">Скин: Классик 24K</p>
+          </div>
+        </div>
+        <div class="pub-stats-grid">
+          <div class="pb-item"><span>Всего Голды</span><strong id="pub-earned">0 G</strong></div>
+          <div class="pb-item"><span>Престиж</span><strong id="pub-prestige">★ 0</strong></div>
+          <div class="pb-item"><span>Босс Умка</span><strong id="pub-boss">0 / 3</strong></div>
+          <div class="pb-item"><span>Скинов / Кликов</span><strong id="pub-skins">1 • 0</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL INVENTORY WITH FILTERS & SELL -->
+    <section class="section" style="padding-top:10px;">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">КОЛЛЕКЦИЯ СКИНОВ</p>
+            <h2 class="section-title">Инвентарь (<span id="inv-count">1 / 15</span>)</h2>
+          </div>
+          <div class="inv-filters" id="inv-filters" role="group" aria-label="Фильтр инвентаря">
+            <button type="button" class="skin-btn active" data-filter="all">Все</button>
+            <button type="button" class="skin-btn" data-filter="owned">Открытые</button>
+            <button type="button" class="skin-btn" data-filter="locked">Закрытые</button>
+            <button type="button" class="skin-btn" data-filter="boss">За Босса</button>
+          </div>
+        </div>
+
+        <div class="inventory-grid" id="inventory-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./profile.js"></script>
+</body>
+</html>

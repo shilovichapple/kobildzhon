@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Апгрейдер скинов — КОБИЛДЖОН 3D Голда</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="upgrader-page">
+  <div class="bg-portrait" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/kobildzhon.jpg" alt="Кобилджон" class="brand-avatar" />
+        <span class="brand-name">КОБИЛДЖОН</span>
+        <span class="brand-tag">АПГРЕЙДЕР // SO2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="./index.html">3D Голда</a>
+        <a href="./cases.html" class="nav-cases-pill">Кейсы</a>
+        <a href="./upgrader.html" class="nav-upg-pill nav-active">Апгрейдер</a>
+        <a href="./games.html" class="nav-games-pill">Игры</a>
+        <a href="./pass.html" class="nav-pass-pill">Пасс</a>
+        <a href="./boss.html" class="nav-boss-pill">Боссфайт</a>
+        <a href="./profile.html">Профиль</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="gold-pill" id="balance-pill">
+          <span class="gold-pill-icon">G</span>
+          <span class="gold-pill-value" id="gold-balance">500</span>
+          <span class="gold-pill-unit">G</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cases-main">
+    <section class="section" style="padding-top: 32px;">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" style="color:#38bdf8;">STANDOFF 2 // SKIN UPGRADER</p>
+            <h1 class="section-title">Апгрейдер скинов на Голду</h1>
+          </div>
+          <p class="section-desc">
+            Выбери свой скин (или ставку Голдой) слева и цель справа. Попади стрелкой в зелёный сектор — забери редкий скин сразу в инвентарь!
+          </p>
+        </div>
+
+        <!-- LIVE HISTORY STRIP + QUICK MULTIPLIERS -->
+        <div class="upg-toolbar">
+          <div class="upg-mult-group" id="upg-mult-group">
+            <span class="upg-mult-label">МНОЖИТЕЛЬ:</span>
+            <button type="button" class="mult-btn" data-mult="1.5">1.5x</button>
+            <button type="button" class="mult-btn" data-mult="2">2x</button>
+            <button type="button" class="mult-btn" data-mult="3">3x</button>
+            <button type="button" class="mult-btn" data-mult="5">5x</button>
+            <button type="button" class="mult-btn" data-mult="10">10x</button>
+          </div>
+          <div class="upg-history-strip" id="upg-history-strip">
+            <span class="upg-hist-empty">История апгрейдов появится после первого прокрута</span>
+          </div>
+        </div>
+
+        <!-- UPGRADER ARENA: Left Source | Center 360° Wheel | Right Target -->
+        <div class="upgrader-stage upg-cyber-stage" id="upgrader-stage">
+          <!-- Left: Your Stake -->
+          <div class="upg-slot-card">
+            <span class="stat-label">ТВОЯ СТАВКА</span>
+            <div class="upg-preview-box" id="src-preview">
+              <div class="upg-bar-icon" id="src-swatch">G</div>
+              <strong id="src-name">Ставка Голдой</strong>
+              <span id="src-val">500 G</span>
+            </div>
+            <div class="upg-bet-box">
+              <label for="gold-bet-range">Докинуть Голды к шансу: <strong id="gold-bet-val">0 G</strong></label>
+              <input type="range" id="gold-bet-range" min="0" max="5000" step="100" value="0" />
+            </div>
+          </div>
+
+          <!-- Center: 360° Neon Wheel -->
+          <div class="upg-wheel-col">
+            <div class="upg-wheel-wrap">
+              <canvas id="upg-wheel-canvas" width="320" height="320"></canvas>
+              <div class="upg-wheel-center">
+                <div class="upg-chance-num" id="upg-chance-text">42.0%</div>
+                <div class="upg-chance-sub" id="upg-bonus-text">Бонус удачи: +0%</div>
+              </div>
+            </div>
+            <div class="upg-result-msg" id="upg-result-msg">Выбери цель справа и жми «АПГРЕЙД»</div>
+            <button type="button" class="btn-primary btn-lg" id="btn-run-upgrade" style="width:100%;justify-content:center;">
+              ЗАПУСТИТЬ АПГРЕЙД
+            </button>
+          </div>
+
+          <!-- Right: Target Skin -->
+          <div class="upg-slot-card">
+            <span class="stat-label">ЦЕЛЕВОЙ СКИН</span>
+            <div class="upg-preview-box" id="dst-preview">
+              <div class="upg-bar-icon" id="dst-swatch">G</div>
+              <strong id="dst-name">Выбери цель</strong>
+              <span id="dst-val">—</span>
+            </div>
+            <div class="upg-perk-note" id="dst-perk">Перк цели появится здесь</div>
+          </div>
+        </div>
+
+        <!-- Selection Lists -->
+        <div class="upg-lists-grid">
+          <div class="upg-list-panel">
+            <div class="upg-list-head">
+              <h3>1. Твои скины для апгрейда</h3>
+              <span class="upg-hint">Можно апгрейдить любой скин кроме базового (или ставить чистой Голдой)</span>
+            </div>
+            <div class="upg-items-grid" id="upg-owned-list"></div>
+          </div>
+
+          <div class="upg-list-panel">
+            <div class="upg-list-head">
+              <h3>2. Выбери желаемый скин</h3>
+              <span class="upg-hint">Чем дороже скин — тем круче перк и выше доход за клик</span>
+            </div>
+            <div class="upg-items-grid" id="upg-target-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./upgrader.js"></script>
+</body>
+</html>

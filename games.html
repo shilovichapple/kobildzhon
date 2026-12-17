@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мини-игры и Контракты — КОБИЛДЖОН 3D Голда</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="games-page">
+  <div class="bg-portrait" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/kobildzhon.jpg" alt="Кобилджон" class="brand-avatar" />
+        <span class="brand-name">КОБИЛДЖОН</span>
+        <span class="brand-tag">ИГРЫ // SO2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="./index.html">3D Голда</a>
+        <a href="./cases.html" class="nav-cases-pill">Кейсы</a>
+        <a href="./upgrader.html" class="nav-upg-pill">Апгрейдер</a>
+        <a href="./games.html" class="nav-games-pill nav-active">Игры</a>
+        <a href="./pass.html" class="nav-pass-pill">Пасс</a>
+        <a href="./boss.html" class="nav-boss-pill">Боссфайт</a>
+        <a href="./profile.html">Профиль</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="gold-pill" id="balance-pill">
+          <span class="gold-pill-icon">G</span>
+          <span class="gold-pill-value" id="gold-balance">250</span>
+          <span class="gold-pill-unit">G</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cases-main">
+    <section class="section" style="padding-top:28px; padding-bottom:64px;">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">STANDOFF 2 // КАЗИНО ГОЛДЫ И КРАФТ</span>
+          <h2>Мини-игры и Контракты</h2>
+          <p class="section-lead">Умножай Голду в Краше, Минах и Джекпот-колесе, или переплавляй скины в Контрактах ради Арканы и NAMELESS.</p>
+        </div>
+
+        <div class="hub-tabs" role="tablist">
+          <button type="button" class="hub-tab active" data-tab="crash">🚀 Краш</button>
+          <button type="button" class="hub-tab" data-tab="mines">💣 Мины</button>
+          <button type="button" class="hub-tab" data-tab="wheel">🎡 Джекпот-колесо</button>
+          <button type="button" class="hub-tab" data-tab="contracts">📜 Контракты</button>
+        </div>
+
+        <!-- TAB 1: CRASH (AUTO EVERY 15s + LIVE FEED) -->
+        <div class="hub-panel active" id="panel-crash">
+          <div class="game-layout">
+            <div class="game-stage-card">
+              <div class="crash-top-meta">
+                <div class="crash-history" id="crash-history"></div>
+                <span class="crash-round-badge" id="crash-round-badge">РАУНД #0 • КАЖДЫЕ 15с</span>
+              </div>
+              <div class="crash-canvas-wrap">
+                <canvas id="crash-canvas" width="760" height="330"></canvas>
+                <div class="crash-overlay-mult" id="crash-mult">1.00x</div>
+                <div class="crash-overlay-sub" id="crash-status">Приём ставок...</div>
+              </div>
+
+              <!-- LIVE PLAYERS BET / CASHOUT / BUST FEED -->
+              <div class="crash-feed-box">
+                <div class="crash-feed-head">
+                  <span>🔥 Ставки в этом раунде</span>
+                  <span id="crash-feed-summary">0 игроков</span>
+                </div>
+                <div class="crash-feed-list" id="crash-feed-list"></div>
+              </div>
+            </div>
+
+            <div class="game-control-card">
+              <h3>Авто-Краш (каждые 15 сек)</h3>
+              <label class="ctrl-label">Сумма ставки (G)</label>
+              <input type="number" id="crash-bet" class="ctrl-input" min="50" step="50" value="100" />
+              <div class="bet-presets">
+                <button type="button" class="bet-chip" data-target="crash-bet" data-op="half">1/2</button>
+                <button type="button" class="bet-chip" data-target="crash-bet" data-op="double">2x</button>
+                <button type="button" class="bet-chip" data-target="crash-bet" data-op="max">MAX</button>
+              </div>
+              <div class="ctrl-info">
+                <span>Потенциальный выигрыш</span>
+                <strong id="crash-potential">100 G</strong>
+              </div>
+              <button type="button" id="btn-crash-action" class="btn-primary game-big-btn">🚀 ПОСТАВИТЬ В РАУНД</button>
+              <p class="ctrl-hint">Ракета запускается сама каждые 15 секунд синхронно для всех игроков! Успей сделать ставку во время отсчёта и вывести до взрыва.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: MINES -->
+        <div class="hub-panel" id="panel-mines">
+          <div class="game-layout">
+            <div class="game-stage-card">
+              <div class="mines-topbar">
+                <div><span>Множитель:</span> <strong id="mines-mult" style="color:var(--gold-bright);">1.00x</strong></div>
+                <div><span>Следующий шаг:</span> <strong id="mines-next" style="color:#4ade80;">1.14x</strong></div>
+                <div><span>Выигрыш:</span> <strong id="mines-payout">0 G</strong></div>
+              </div>
+              <div class="mines-grid" id="mines-grid"></div>
+              <div class="mines-status" id="mines-status">Выбери количество мин, сделай ставку и открывай слитки!</div>
+            </div>
+
+            <div class="game-control-card">
+              <h3>Настройка Мин</h3>
+              <label class="ctrl-label">Ставка (G)</label>
+              <input type="number" id="mines-bet" class="ctrl-input" min="50" step="50" value="100" />
+              <div class="bet-presets">
+                <button type="button" class="bet-chip" data-target="mines-bet" data-op="half">1/2</button>
+                <button type="button" class="bet-chip" data-target="mines-bet" data-op="double">2x</button>
+                <button type="button" class="bet-chip" data-target="mines-bet" data-op="max">MAX</button>
+              </div>
+              <label class="ctrl-label" style="margin-top:14px;">Количество мин на поле 5×5</label>
+              <div class="mines-bombs-row" id="mines-bombs-row">
+                <button type="button" class="bomb-btn active" data-bombs="3">3 мины</button>
+                <button type="button" class="bomb-btn" data-bombs="5">5 мин</button>
+                <button type="button" class="bomb-btn" data-bombs="8">8 мин</button>
+                <button type="button" class="bomb-btn" data-bombs="12">12 мин</button>
+              </div>
+              <button type="button" id="btn-mines-start" class="btn-primary game-big-btn">💣 НАЧАТЬ ИГРУ</button>
+              <button type="button" id="btn-mines-cashout" class="btn-ghost game-big-btn hidden" style="border-color:#4ade80;color:#4ade80;">💰 ЗАБРАТЬ ВЫИГРЫШ</button>
+              <p class="ctrl-hint">Чем больше мин — тем выше множитель за каждую клетку!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: JACKPOT WHEEL -->
+        <div class="hub-panel" id="panel-wheel">
+          <div class="game-layout">
+            <div class="game-stage-card wheel-stage">
+              <div class="wheel-pointer">▼</div>
+              <canvas id="wheel-canvas" width="420" height="420"></canvas>
+              <div class="wheel-result-banner" id="wheel-result">Крути Джекпот-колесо — сорви до x25!</div>
+            </div>
+
+            <div class="game-control-card">
+              <h3>Джекпот-колесо</h3>
+              <label class="ctrl-label">Ставка (G)</label>
+              <input type="number" id="wheel-bet" class="ctrl-input" min="50" step="50" value="200" />
+              <div class="bet-presets">
+                <button type="button" class="bet-chip" data-target="wheel-bet" data-op="half">1/2</button>
+                <button type="button" class="bet-chip" data-target="wheel-bet" data-op="double">2x</button>
+                <button type="button" class="bet-chip" data-target="wheel-bet" data-op="max">MAX</button>
+              </div>
+              <div class="wheel-legend">
+                <span class="wl-chip" style="border-color:#64748b;">0x</span>
+                <span class="wl-chip" style="border-color:#4b8bff;">0.5x / 1.2x</span>
+                <span class="wl-chip" style="border-color:#34d399;">1.5x / 2x</span>
+                <span class="wl-chip" style="border-color:#a855f7;">3x / 5x</span>
+                <span class="wl-chip" style="border-color:#f6bd36;">10x</span>
+                <span class="wl-chip" style="border-color:#ff2a3c;color:#ff8fa0;">25x JACKPOT</span>
+              </div>
+              <button type="button" id="btn-wheel-spin" class="btn-primary game-big-btn">🎡 КРУТИТЬ КОЛЕСО</button>
+              <p class="ctrl-hint">Каждый спин даёт +35 XP в Батл Пасс (+60 XP при выигрыше).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: CONTRACTS -->
+        <div class="hub-panel" id="panel-contracts">
+          <div class="contract-wrap">
+            <div class="contract-tiers" id="contract-tiers"></div>
+            <div class="contract-board">
+              <div class="contract-slots-col">
+                <h3>5 слотов Контракта</h3>
+                <p class="ctrl-hint" id="contract-desc">Выбери свои скины нужной редкости или доплати Голдой за пустые слоты — получишь 100% скин на ступень выше!</p>
+                <div class="contract-slots" id="contract-slots"></div>
+                <div class="contract-picker-title">Твои подходящие скины (нажми, чтобы добавить в слот):</div>
+                <div class="contract-picker" id="contract-picker"></div>
+              </div>
+
+              <div class="contract-action-col">
+                <div class="contract-preview-box">
+                  <span class="eyebrow">ВОЗМОЖНЫЙ ДРОП</span>
+                  <div class="contract-outputs" id="contract-outputs"></div>
+                </div>
+                <div class="ctrl-info" style="margin-top:14px;">
+                  <span>Доплата за пустые слоты:</span>
+                  <strong id="contract-fee">0 G</strong>
+                </div>
+                <button type="button" id="btn-contract-forge" class="btn-primary game-big-btn" style="margin-top:12px;">📜 ПОДПИСАТЬ КОНТРАКТ</button>
+                <div class="contract-result hidden" id="contract-result"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./games.js"></script>
+</body>
+</html>
