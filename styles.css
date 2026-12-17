@@ -2892,31 +2892,36 @@ body.auth-locked {
   background: rgba(5, 7, 13, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 .auth-gate-card {
   width: 100%;
-  max-width: 440px;
-  padding: 28px;
-  border-radius: 24px;
+  max-width: min(430px, calc(100vw - 32px));
+  padding: 24px 20px;
+  border-radius: 22px;
   background: linear-gradient(155deg, rgba(18, 22, 36, 0.96), rgba(9, 11, 18, 0.98));
   border: 1px solid rgba(246, 189, 54, 0.45);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78), 0 0 42px rgba(246, 189, 54, 0.16);
+  box-sizing: border-box;
+  margin: auto;
 }
 
 .auth-gate-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   margin-bottom: 12px;
+  min-width: 0;
 }
 .auth-gate-brand h2 {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: clamp(18px, 5vw, 22px);
 }
 .auth-gate-avatar {
   width: 54px;
@@ -2967,4 +2972,398 @@ body.auth-locked {
   min-height: 18px;
   font-size: 12px;
   color: #ff8fa0;
+}
+
+/* ============================================================================
+   CYBER-TACTICAL STANDOFF 2 PREMIUM VISUAL OVERHAUL & FULL MOBILE SUPPORT
+   ============================================================================ */
+
+/* Subtle tactical grid layer over vignette for esports launcher feel */
+.vignette::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(circle at 50% 42%, transparent 22%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, transparent 22%, #000 100%);
+}
+
+/* Elevated tactical glass cards with crisp inner top edge highlight */
+.stat-card,
+.upgrade-card,
+.case-panel,
+.game-stage-card,
+.game-control-card,
+.contract-slots-col,
+.contract-action-col,
+.bp-hero-bar,
+.bp-tier-card,
+.qa-card,
+.online-card,
+.profile-hero-card,
+.boss-hud-panel,
+.boss-tier-card,
+.inv-card,
+.skin-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 14px 36px rgba(0, 0, 0, 0.42);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.stat-card:hover,
+.upgrade-card:hover,
+.bp-tier-card:hover,
+.qa-card:hover,
+.boss-tier-card:hover,
+.inv-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(246, 189, 54, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 42px rgba(0, 0, 0, 0.52),
+    0 0 24px rgba(246, 189, 54, 0.12);
+}
+
+/* Tactical Topbar glow refinement */
+.topbar-inner {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+/* Tactile 3D-bevelled Mines cells */
+.mine-cell {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.mine-cell:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* Boss Touch Pad (hidden on wide desktops with fine pointer, shown on phones/tablets) */
+#boss-canvas {
+  touch-action: none;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.boss-touch-pad {
+  display: none;
+  margin-top: 14px;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.btp-move,
+.btp-act {
+  display: flex;
+  gap: 10px;
+}
+.btp-btn {
+  min-width: 66px;
+  height: 58px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(155deg, rgba(24, 30, 48, 0.94), rgba(11, 14, 22, 0.96));
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.btp-btn.pressed,
+.btp-btn:active {
+  transform: scale(0.93);
+  border-color: var(--gold);
+  background: rgba(246, 189, 54, 0.26);
+}
+.btp-fire {
+  background: linear-gradient(135deg, #f6bd36, #d97706);
+  color: #1a1203;
+  border-color: #ffe07d;
+}
+.btp-ult {
+  background: linear-gradient(135deg, #ff3b5c, #9f1239);
+  border-color: #fb7185;
+}
+.btp-ult:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.5);
+}
+
+/* Native-App Mobile Bottom Navigation Bar (hidden on desktop > 960px) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  html, body {
+    overflow-x: clip;
+  }
+
+  body {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .topbar {
+    padding: 10px 12px;
+  }
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+  .brand-tag {
+    display: none;
+  }
+  .brand-name {
+    font-size: 13px;
+  }
+  .brand-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Hide cluttered desktop nav links on phone -> use sleek Bottom Tab Bar instead */
+  .nav-links {
+    display: none !important;
+  }
+
+  .gold-pill {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  /* Show Native-App Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+    padding: 6px 4px;
+    border-radius: 20px;
+    background: rgba(9, 12, 20, 0.92);
+    border: 1px solid rgba(255, 212, 102, 0.24);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .mbn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border-radius: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 600;
+    transition: all 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mbn-item svg {
+    width: 19px;
+    height: 19px;
+  }
+  .mbn-item.active {
+    color: var(--gold-bright);
+    background: rgba(246, 189, 54, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(246, 189, 54, 0.38);
+  }
+
+  /* Show Bossfight Touch Controls on mobile/tablet */
+  .boss-touch-pad {
+    display: flex;
+  }
+
+  /* Hero on Mobile: keep top space open for 3D Gold Bar, tidy HUD below */
+  .hero {
+    min-height: 100svh;
+    padding: 74px 14px 28px !important;
+  }
+  .hero-hud-top {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .hero-bottom {
+    gap: 12px;
+  }
+  .hero-title {
+    font-size: clamp(28px, 9vw, 44px) !important;
+  }
+  .hero-subtitle {
+    font-size: 13px;
+    max-width: 100%;
+  }
+  .hero-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .hero-actions > * {
+    justify-content: center;
+    padding: 12px 10px !important;
+    font-size: 12px !important;
+  }
+  .hero-actions #btn-flip {
+    grid-column: 1 / -1;
+  }
+  .hero-equipped-bar {
+    flex-wrap: wrap;
+    font-size: 11px;
+    padding: 8px 12px;
+  }
+  .skin-switcher {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .skin-switcher::-webkit-scrollbar { display: none; }
+  .skin-btn { flex-shrink: 0; }
+
+  /* Cases, Upgrader, Profile, Boss, Games, Pass mobile containers */
+  .cases-main {
+    padding-top: 66px !important;
+  }
+  .section {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .container {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .profile-hero-card {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 16px;
+    padding: 18px !important;
+  }
+  .profile-id-block {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+  .profile-nick-row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .profile-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .stat-card {
+    padding: 14px !important;
+  }
+
+  .boss-tiers-grid,
+  .upgrades-grid,
+  .inventory-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .boss-hp-top,
+  .player-hud-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+  .boss-overlay-card {
+    padding: 18px !important;
+    width: 92% !important;
+  }
+
+  .hub-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .hub-tabs::-webkit-scrollbar { display: none; }
+  .hub-tab {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .upgrader-stage {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    padding: 16px !important;
+  }
+  .upg-pickers-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .case-panel {
+    padding: 16px !important;
+  }
+  .cases-selector {
+    grid-template-columns: 1fr !important;
+  }
+
+  .bp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .qa-grid {
+    grid-template-columns: 1fr;
+  }
+  .prestige-bonuses {
+    grid-template-columns: 1fr;
+  }
+  .promo-row {
+    flex-direction: column;
+  }
+  .mines-grid {
+    gap: 7px;
+  }
+  .mine-cell {
+    font-size: 16px;
+    border-radius: 10px;
+  }
+  .event-banner {
+    top: 66px !important;
+    left: 12px !important;
+    right: 12px !important;
+    transform: none !important;
+    max-width: none !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .btp-btn {
+    min-width: 54px;
+    height: 52px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .contract-slots {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mbn-item span {
+    font-size: 9px;
+  }
 }

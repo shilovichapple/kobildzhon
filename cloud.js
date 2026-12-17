@@ -232,10 +232,54 @@ export async function fetchLeaderboard(sortBy = 'total_earned') {
   }
 }
 
-// Secret Promo Codes — NO hints revealed on error!
-export function redeemPromoCode(codeRaw, prog) {
+// Secret Promo Codes — Supabase global limited promos (e.g. FEDYA max 2 uses) + fallback, ZERO hints!
+export async function redeemPromoCode(codeRaw, prog) {
   const code = (codeRaw || '').trim().toUpperCase();
   if (!code) return { ok: false, msg: 'Введи промокод.' };
+
+  // 1) Check global Supabase RPC promo_codes (supports max_uses & secret skins!)
+  if (isSupabaseConfigured()) {
+    const sess = await ensureValidSession();
+    if (sess) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/redeem_promo_code`, {
+          method: 'POST',
+          headers: sbHeaders(sess.access_token),
+          body: JSON.stringify({ p_code: code }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            const parts = [];
+            if (data.gold > 0) {
+              prog.balance += Number(data.gold);
+              prog.totalEarned = (prog.totalEarned || 0) + Number(data.gold);
+              parts.push(`+${Number(data.gold).toLocaleString('ru-RU')} G`);
+            }
+            if (data.xp > 0) {
+              prog.xp = (prog.xp || 0) + Number(data.xp);
+              parts.push(`+${data.xp} XP`);
+            }
+            if (data.skin_id) {
+              if (!prog.ownedSkins.includes(data.skin_id)) prog.ownedSkins.push(data.skin_id);
+              prog.equippedSkin = data.skin_id;
+              parts.push('СЕКРЕТНЫЙ 3D-СКИН!');
+            }
+            const used = Array.isArray(prog.usedPromos) ? prog.usedPromos : [];
+            if (!used.includes(code)) prog.usedPromos = [...used, code];
+            saveProgress(prog);
+            await pushProgressToCloud(prog);
+            return { ok: true, msg: `✅ Промокод активирован! Получено: ${parts.join(' • ')}` };
+          }
+          if (data && data.msg && data.msg !== 'NOT_FOUND') {
+            return { ok: false, msg: data.msg };
+          }
+        }
+      } catch { /* fall through to static codes */ }
+    }
+  }
+
+  // 2) Static promo codes fallback
   const entry = PROMO_CODES[code];
   if (!entry) return { ok: false, msg: 'Неверный промокод или срок его действия истёк.' };
   const used = Array.isArray(prog.usedPromos) ? prog.usedPromos : [];
@@ -385,4 +429,46 @@ export async function initAuthGate(onAuthSuccess) {
   });
 
   return null;
+}
+
+// ============================================================================
+// MOBILE NATIVE-APP BOTTOM NAVIGATION BAR (AUTO-MOUNTED ON ALL 7 PAGES)
+// ============================================================================
+function mountMobileBottomNav() {
+  if (typeof document === 'undefined' || document.getElementById('mobile-bottom-nav')) return;
+  const path = (window.location.pathname || '').toLowerCase();
+  const activeKey =
+    path.includes('cases') ? 'cases' :
+    path.includes('upgrader') ? 'upgrader' :
+    path.includes('games') ? 'games' :
+    path.includes('pass') ? 'pass' :
+    path.includes('boss') ? 'boss' :
+    path.includes('profile') ? 'profile' : 'index';
+
+  const items = [
+    { key: 'index',    href: './index.html',    label: 'Голда',  icon: '<path d="M4 17l3-10h10l3 10H4z"/><path d="M8 12h8"/>' },
+    { key: 'cases',    href: './cases.html',    label: 'Кейсы',  icon: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M12 7v13"/>' },
+    { key: 'upgrader', href: './upgrader.html', label: 'Апгр.',  icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { key: 'games',    href: './games.html',    label: 'Игры',   icon: '<path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z"/>' },
+    { key: 'pass',     href: './pass.html',     label: 'Пасс',   icon: '<path d="M6 3h12l2 6-8 12L4 9z"/>' },
+    { key: 'boss',     href: './boss.html',     label: 'Босс',   icon: '<path d="M12 2c3 4 7 6 7 11a7 7 0 1 1-14 0c0-3 1.5-5.5 3.5-7.5 0 2 1.5 3.5 3.5 3.5 0-3 0-5 0-7z"/>' },
+    { key: 'profile',  href: './profile.html',  label: 'Проф.',  icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>' },
+  ];
+
+  const nav = document.createElement('nav');
+  nav.id = 'mobile-bottom-nav';
+  nav.className = 'mobile-bottom-nav';
+  nav.setAttribute('aria-label', 'Мобильная навигация');
+  nav.innerHTML = items.map((it) => `
+    <a href="${it.href}" class="mbn-item${it.key === activeKey ? ' active' : ''}" data-key="${it.key}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg>
+      <span>${it.label}</span>
+    </a>
+  `).join('');
+  document.body.appendChild(nav);
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountMobileBottomNav);
+  else mountMobileBottomNav();
 }

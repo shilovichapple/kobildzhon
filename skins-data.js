@@ -276,6 +276,17 @@ export const SKINS = {
     keyColor: 0xf3e8ff, rimLightColor: 0xc084fc, accentLightColor: 0x38bdf8, sparkColor: 0xc084fc,
     fx: { pattern: 'nameless', rings: 3, ringColor: 0xc084fc, shards: 0x38bdf8, wireframe: 0xa855f7, pulseGlow: true, fresnel: 0xc084fc, crown: 0x38bdf8, lightning: 0xe879f9, vortex: { color: 0xa855f7, style: 'helix' }, shockColor: 0xc084fc, auraCss: 'rgba(168, 85, 247, 0.34)' },
   },
+  // ULTRA-SECRET PROMO SKIN (FEDYA — MAX 2 GLOBAL ACTIVATIONS)
+  secret_fedya: {
+    id: 'secret_fedya', name: 'СЕКРЕТ «ФЕДЯ»', rarity: 'hellgod', clickPower: 1800, value: 4500000, promoExclusive: 'Секретный промокод', soundProfile: 'cosmic',
+    perkLabel: 'Каждый 3-й клик — Удар Феди (x5 G) + Комбо x10', perk: { burstEvery: 3, burstMult: 5, burstName: 'УДАР ФЕДИ!', maxCombo: 10, critBonus: 0.22 },
+    desc: 'Сверхсекретный лимитированный 3D-слиток (всего 2 копии): радужный перелив, корона, молнии, кристаллы и плазменный вихрь.', fxLabel: 'Лимит 2 шт • Корона + Молнии + Радуга + Вихрь',
+    swatch: 'linear-gradient(135deg, #00ffd5, #ffe266, #ff2a85, #7c3aed)',
+    rimColor: 0x00ffd5, faceColor: 0x0b0624, emblemColor: 0xffe266, edgeColor: 0xff2a85,
+    emissive: 0x2e0b5c, emissiveIntensity: 0.96, roughness: 0.04, clearcoat: 1.0, bloomStrength: 1.0,
+    keyColor: 0xffffff, rimLightColor: 0x00ffd5, accentLightColor: 0xff2a85, sparkColor: 0xffe266,
+    fx: { pattern: 'prism', rings: 3, ringColor: 0x00ffd5, shards: 0xff2a85, wireframe: 0xffe266, pulseGlow: true, rainbowShift: true, fresnel: 0x00ffd5, crown: 0xffe266, lightning: 0x00ffd5, vortex: { color: 0xff2a85, style: 'helix' }, shockColor: 0x00ffd5, auraCss: 'rgba(0, 255, 213, 0.34)' },
+  },
 };
 
 // FIXED REALISTIC STANDOFF 2 CASE ODDS (sum = 100%)

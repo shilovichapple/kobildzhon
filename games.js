@@ -177,21 +177,35 @@ function drawCrashGraph(flightSec, mult, crashed, bettingLeft = 0) {
     grad.addColorStop(1, '#4ade80');
   }
 
+  cCtx.save();
+  cCtx.shadowColor = crashed ? '#ff2a3c' : '#f6bd36';
+  cCtx.shadowBlur = 18;
   cCtx.beginPath();
   cCtx.moveTo(40, h - 36);
   cCtx.quadraticCurveTo(40 + (endX - 40) * 0.55, h - 36, endX, endY);
   cCtx.strokeStyle = grad;
-  cCtx.lineWidth = 5;
+  cCtx.lineWidth = 5.5;
   cCtx.stroke();
+  cCtx.restore();
 
   cCtx.lineTo(endX, h - 36);
   cCtx.closePath();
-  cCtx.fillStyle = crashed ? 'rgba(255, 42, 60, 0.14)' : 'rgba(246, 189, 54, 0.12)';
+  const fillGrad = cCtx.createLinearGradient(0, endY, 0, h - 36);
+  fillGrad.addColorStop(0, crashed ? 'rgba(255, 42, 60, 0.28)' : 'rgba(246, 189, 54, 0.24)');
+  fillGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  cCtx.fillStyle = fillGrad;
   cCtx.fill();
 
+  // Outer pulse / explosion shockwave ring
   cCtx.beginPath();
-  cCtx.arc(endX, endY, crashed ? 10 : 7, 0, Math.PI * 2);
-  cCtx.fillStyle = crashed ? '#ff2a3c' : '#fff3b0';
+  cCtx.arc(endX, endY, crashed ? 24 : (13 + Math.sin(performance.now() * 0.012) * 3), 0, Math.PI * 2);
+  cCtx.strokeStyle = crashed ? 'rgba(255, 42, 60, 0.72)' : 'rgba(255, 224, 125, 0.55)';
+  cCtx.lineWidth = 2.5;
+  cCtx.stroke();
+
+  cCtx.beginPath();
+  cCtx.arc(endX, endY, crashed ? 10 : 7.5, 0, Math.PI * 2);
+  cCtx.fillStyle = crashed ? '#ff2a3c' : '#fff8d6';
   cCtx.fill();
 }
 

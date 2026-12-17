@@ -57,3 +57,72 @@ create policy "Users insert own crash bet" on public.crash_bets
 
 create policy "Users update own crash bet" on public.crash_bets
   for update using (auth.uid() = user_id);
+
+-- ============================================================================
+-- 4. ГЛОБАЛЬНЫЕ ПРОМОКОДЫ С ЛИМИТОМ АКТИВАЦИЙ (например FEDYA на 2 активации)
+-- ============================================================================
+create table if not exists public.promo_codes (
+  code text primary key,
+  max_uses int not null default 1,
+  uses_count int not null default 0,
+  reward_gold bigint not null default 0,
+  reward_xp int not null default 0,
+  reward_skin text default null
+);
+
+create table if not exists public.promo_redemptions (
+  code text not null references public.promo_codes(code) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  redeemed_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
+
+alter table public.promo_codes enable row level security;
+alter table public.promo_redemptions enable row level security;
+
+create or replace function public.redeem_promo_code(p_code text)
+returns jsonb
+language plpgsql
+security definer
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_promo record;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'msg', 'Сначала войди в аккаунт!');
+  end if;
+
+  select * into v_promo from public.promo_codes where code = v_code for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'msg', 'NOT_FOUND');
+  end if;
+
+  if exists (select 1 from public.promo_redemptions where code = v_code and user_id = v_uid) then
+    return jsonb_build_object('ok', false, 'msg', 'Ты уже активировал этот промокод!');
+  end if;
+
+  if v_promo.uses_count >= v_promo.max_uses then
+    return jsonb_build_object('ok', false, 'msg', 'Лимит активаций этого промокода исчерпан!');
+  end if;
+
+  update public.promo_codes set uses_count = uses_count + 1 where code = v_code;
+  insert into public.promo_redemptions(code, user_id) values (v_code, v_uid);
+
+  return jsonb_build_object(
+    'ok', true,
+    'gold', v_promo.reward_gold,
+    'xp', v_promo.reward_xp,
+    'skin_id', v_promo.reward_skin
+  );
+end;
+$$;
+
+grant execute on function public.redeem_promo_code(text) to authenticated;
+
+-- Добавляем секретный промокод FEDYA ровно на 2 активации!
+insert into public.promo_codes(code, max_uses, uses_count, reward_gold, reward_xp, reward_skin)
+values ('FEDYA', 2, 0, 5000, 500, 'secret_fedya')
+on conflict (code) do update
+set max_uses = excluded.max_uses, reward_gold = excluded.reward_gold, reward_xp = excluded.reward_xp, reward_skin = excluded.reward_skin;

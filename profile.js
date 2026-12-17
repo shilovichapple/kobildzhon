@@ -67,6 +67,7 @@ function renderInventory() {
 
   const filtered = all.filter((sk) => {
     const owned = progress.ownedSkins.includes(sk.id);
+    if (sk.promoExclusive && !owned) return false; // Secret promo skins stay hidden until unlocked!
     if (currentFilter === 'owned') return owned;
     if (currentFilter === 'locked') return !owned;
     if (currentFilter === 'boss') return Boolean(sk.bossExclusive);
@@ -89,7 +90,7 @@ function renderInventory() {
 
     let actionsHtml = '';
     if (owned) {
-      const canSell = sk.id !== 'classic' && !sk.bossExclusive && !sk.bpExclusive;
+      const canSell = sk.id !== 'classic' && !sk.bossExclusive && !sk.bpExclusive && !sk.promoExclusive;
       actionsHtml = `
         <div class="inv-btn-row">
           <button type="button" class="${equipped ? 'btn-ghost' : 'btn-primary'} inv-equip-btn" data-equip="${sk.id}" ${equipped ? 'disabled' : ''}>
@@ -225,16 +226,19 @@ document.getElementById('btn-auth-logout').addEventListener('click', async () =>
   initAuthGate(() => location.reload());
 });
 
-// Promo Codes
-document.getElementById('btn-promo-redeem').addEventListener('click', () => {
+// Promo Codes (async global Supabase RPC + fallback)
+document.getElementById('btn-promo-redeem').addEventListener('click', async () => {
   const inp = document.getElementById('promo-input');
   const msg = document.getElementById('promo-msg');
-  const res = redeemPromoCode(inp.value, progress);
+  msg.textContent = 'Проверяем промокод...';
+  msg.style.color = '#ffe07d';
+  const res = await redeemPromoCode(inp.value, progress);
   msg.textContent = res.msg;
   msg.style.color = res.ok ? '#4ade80' : '#ff8fa0';
   if (res.ok) {
     inp.value = '';
     renderProfile();
+    renderInventory();
     renderLeaderboard();
   }
 });

@@ -179,7 +179,7 @@ document.querySelectorAll('#upg-mult-group [data-mult]').forEach((btn) => {
     const mult = Number(btn.dataset.mult);
     const stake = Math.max(500, getStakeValue());
     const desired = stake * mult;
-    const candidates = Object.values(SKINS).filter((s) => s.id !== 'classic' && !s.bossExclusive && !s.bpExclusive);
+    const candidates = Object.values(SKINS).filter((s) => s.id !== 'classic' && !s.bossExclusive && !s.bpExclusive && !s.promoExclusive);
     candidates.sort((a, b) => Math.abs(a.value - desired) - Math.abs(b.value - desired));
     if (candidates[0]) {
       selectedTargetId = candidates[0].id;
@@ -262,7 +262,7 @@ function renderLists() {
   };
   elOwnedList.appendChild(goldOpt);
 
-  progress.ownedSkins.filter((id) => id !== 'classic' && !SKINS[id]?.bossExclusive && !SKINS[id]?.bpExclusive).forEach((id) => {
+  progress.ownedSkins.filter((id) => id !== 'classic' && !SKINS[id]?.bossExclusive && !SKINS[id]?.bpExclusive && !SKINS[id]?.promoExclusive).forEach((id) => {
     const sk = SKINS[id], rm = RARITY_META[sk.rarity];
     const b = document.createElement('button');
     b.type = 'button';
@@ -280,9 +280,9 @@ function renderLists() {
     elOwnedList.appendChild(b);
   });
 
-  // 2) Target skins (all upgradable skins except classic, bossExclusive & bpExclusive)
+  // 2) Target skins (all upgradable skins except classic, bossExclusive, bpExclusive & promoExclusive)
   elTargetList.innerHTML = '';
-  Object.values(SKINS).filter((s) => s.id !== 'classic' && !s.bossExclusive && !s.bpExclusive).forEach((sk) => {
+  Object.values(SKINS).filter((s) => s.id !== 'classic' && !s.bossExclusive && !s.bpExclusive && !s.promoExclusive).forEach((sk) => {
     const rm = RARITY_META[sk.rarity];
     const owned = progress.ownedSkins.includes(sk.id);
     const b = document.createElement('button');

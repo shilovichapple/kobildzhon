@@ -42,6 +42,19 @@ const CAM_PRESETS = {
   dramatic: { pos: new THREE.Vector3(-3.8, -1.6, 5.8), target: new THREE.Vector3(0, 0.1, 0) },
 };
 
+function getResponsiveHeroPose() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect < 0.85) {
+    // Portrait phone framing: zoom out smoothly so full 3D Gold Bar + Crown + Rings fit cleanly above HUD
+    const zoomOut = Math.min(5.2, (0.95 - aspect) * 9.5);
+    return {
+      pos: new THREE.Vector3(0.3, 3.6 + zoomOut * 0.25, 6.8 + zoomOut),
+      target: new THREE.Vector3(0, -0.55, 0),
+    };
+  }
+  return { pos: CAM_PRESETS.hero.pos.clone(), target: CAM_PRESETS.hero.target.clone() };
+}
+
 // ============================================================================
 // 2. UNIQUE PER-SKIN PROCEDURAL SOUND ENGINE (NON-REPETITIVE!)
 // ============================================================================
@@ -198,11 +211,12 @@ scene.environmentIntensity = 1.35;
 pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.copy(CAM_PRESETS.hero.pos);
+const initHero = getResponsiveHeroPose();
+camera.position.copy(initHero.pos);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = false;
-controls.minDistance = 4.2; controls.maxDistance = 13.5; controls.target.copy(CAM_PRESETS.hero.target);
+controls.minDistance = 4.2; controls.maxDistance = 16.5; controls.target.copy(initHero.target);
 
 function createGlowTexture() {
   const s = 256, c = document.createElement('canvas'); c.width = s; c.height = s;
@@ -1073,7 +1087,7 @@ setInterval(() => {
 // Raycaster & Controls
 let camLerp = null;
 function flyCameraTo(presetKey) {
-  const p = CAM_PRESETS[presetKey];
+  const p = presetKey === 'hero' ? getResponsiveHeroPose() : CAM_PRESETS[presetKey];
   if (!p) return;
   camLerp = { startPos: camera.position.clone(), endPos: p.pos.clone(), startTarget: controls.target.clone(), endTarget: p.target.clone(), progress: 0 };
 }
@@ -1138,6 +1152,11 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  const hp = getResponsiveHeroPose();
+  if (!camLerp) {
+    camera.position.copy(hp.pos);
+    controls.target.copy(hp.target);
+  }
 });
 
 const timer = new THREE.Timer();

@@ -336,6 +336,46 @@ window.addEventListener('keydown', (e) => {
 btnStart.addEventListener('click', startBoss);
 btnUlt.addEventListener('click', triggerUlt);
 
+// Mobile Touch Controls (smooth hold-to-move + responsive fire/ult)
+const touchInput = { left: false, right: false };
+const btpLeft = document.getElementById('btp-left');
+const btpRight = document.getElementById('btp-right');
+const btpFire = document.getElementById('btp-fire');
+const btpUlt = document.getElementById('btp-ult');
+
+function bindHoldBtn(el, key) {
+  if (!el) return;
+  const on = (e) => { e.preventDefault(); touchInput[key] = true; el.classList.add('pressed'); };
+  const off = (e) => { e.preventDefault(); touchInput[key] = false; el.classList.remove('pressed'); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
+}
+bindHoldBtn(btpLeft, 'left');
+bindHoldBtn(btpRight, 'right');
+
+if (btpFire) {
+  btpFire.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (game.running) tryPlayerAttack(game.playerX, game.playerY, false);
+  });
+}
+if (btpUlt) {
+  btpUlt.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    triggerUlt();
+  });
+}
+
+// Direct finger drag on canvas moves player smoothly on phones
+canvas.addEventListener('touchmove', (e) => {
+  if (!game.running || !e.touches.length) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  game.playerX = Math.max(46, Math.min(W - 46, getCanvasPos(t).x));
+}, { passive: false });
+
 // 60 FPS Game Loop
 let lastT = performance.now();
 function loop(now) {
@@ -344,6 +384,9 @@ function loop(now) {
   game.t += dt;
 
   if (game.running) {
+    if (touchInput.left) game.playerX = Math.max(46, game.playerX - 540 * dt);
+    if (touchInput.right) game.playerX = Math.min(W - 46, game.playerX + 540 * dt);
+    if (btpUlt) btpUlt.disabled = game.ult < 100;
     const lvl = game.level;
     const spd = lvl.speedMult * (game.bossPhase === 1 ? 1.0 : game.bossPhase === 2 ? 1.38 : 1.75);
     game.bossX = W / 2 + Math.sin(game.t * spd) * (W * 0.36);
